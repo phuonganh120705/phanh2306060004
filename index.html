@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>WebGIS Hanoi</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<style>
+#map {
+    height: 100vh;
+}
+
+.legend {
+    background: white;
+    padding: 10px;
+    line-height: 1.5;
+}
+
+.title {
+    position: absolute;
+    top: 10px;
+    left: 50px;
+    background: white;
+    padding: 8px;
+    font-weight: bold;
+    z-index: 1000;
+}
+</style>
+</head>
+
+<body>
+
+<div class="title">
+Number of acting enterprises as of 31 Dec. 2022 by size of employees and by district (Under 10 people) — 2306060004 Ngô Phương Anh
+</div>
+
+<div id="map"></div>
+
+<script>
+
+// INIT MAP
+var map = L.map('map').setView([21.03, 105.85], 10);
+
+// BASEMAP
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap'
+}).addTo(map);
+
+
+// COLOR FUNCTION (Graduated)
+function getColor(d) {
+    return d > 8432 ? '#800026' :
+           d > 5050 ? '#BD0026' :
+           d > 3253 ? '#E31A1C' :
+           d > 1164 ? '#FC4E2A' :
+                      '#FED976';
+}
+
+
+// STYLE
+function style(feature) {
+    return {
+        fillColor: getColor(feature.properties.Value),
+        weight: 1,
+        opacity: 1,
+        color: 'white',
+        fillOpacity: 0.7
+    };
+}
+
+
+// LOAD GEOJSON
+fetch('data/hanoi_district.geojson')
+.then(response => response.json())
+.then(data => {
+
+    var geojson = L.geoJson(data, {
+        style: style,
+        onEachFeature: function (feature, layer) {
+
+            // POPUP
+            layer.bindPopup(
+                "<b>" + feature.properties.Name_2 + "</b><br>" +
+                "Value: " + feature.properties.Value
+            );
+
+            // LABEL
+            layer.bindTooltip(
+                feature.properties.Name_2,
+                {
+                    permanent: true,
+                    direction: "center",
+                    className: "label"
+                }
+            );
+        }
+    }).addTo(map);
+
+});
+
+
+// LEGEND
+var legend = L.control({position: 'topright'});
+
+legend.onAdd = function () {
+    var div = L.DomUtil.create('div', 'legend');
+    div.innerHTML += "<b>Enterprises</b><br>";
+    div.innerHTML += "<i style='background:#800026;width:10px;height:10px;display:inline-block'></i> 8433 - 11189<br>";
+    div.innerHTML += "<i style='background:#BD0026;width:10px;height:10px;display:inline-block'></i> 5050 - 8432<br>";
+    div.innerHTML += "<i style='background:#E31A1C;width:10px;height:10px;display:inline-block'></i> 3253 - 5049<br>";
+    div.innerHTML += "<i style='background:#FC4E2A;width:10px;height:10px;display:inline-block'></i> 1164 - 3252<br>";
+    div.innerHTML += "<i style='background:#FED976;width:10px;height:10px;display:inline-block'></i> 584 - 1163<br>";
+    return div;
+};
+
+legend.addTo(map);
+
+</script>
+
+</body>
+</html>
