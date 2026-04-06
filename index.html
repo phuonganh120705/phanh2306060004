@@ -1,122 +1,100 @@
 <!DOCTYPE html>
 <html>
 <head>
-<meta charset="utf-8" />
-<title>WebGIS Hanoi</title>
-
-<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
-<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
-
-<style>
-#map {
-    height: 100vh;
-}
-
-.legend {
-    background: white;
-    padding: 10px;
-    line-height: 1.5;
-}
-
-.title {
-    position: absolute;
-    top: 10px;
-    left: 50px;
-    background: white;
-    padding: 8px;
-    font-weight: bold;
-    z-index: 1000;
-}
-</style>
+  <title>Number of acting enterprises — 2306060004 Ngô Phương Anh</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  
+  <style>
+    body { margin:0; padding:0; }
+    #map { height: 600px; width: 100%; }
+    .legend { 
+      background: white; 
+      line-height: 18px; 
+      padding: 6px 8px; 
+      box-shadow: 0 0 15px rgba(0,0,0,0.2); 
+      border-radius: 5px; 
+      position: absolute; 
+      top: 10px; 
+      right: 10px; 
+      z-index: 1000;
+    }
+    .legend-color { display: inline-block; width: 18px; height: 18px; margin-right: 5px; }
+  </style>
 </head>
-
 <body>
 
-<div class="title">
+<h3>
 Number of acting enterprises as of 31 Dec. 2022 by size of employees and by district (Under 10 people) — 2306060004 Ngô Phương Anh
-</div>
+</h3>
 
 <div id="map"></div>
 
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script src="hanoiDistricts.js"></script>
+
 <script>
+  // Tạo bản đồ
+  var map = L.map('map').setView([21.0278, 105.8342], 11);
 
-// INIT MAP
-var map = L.map('map').setView([21.03, 105.85], 10);
+  // Lớp nền OSM
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap contributors'
+  }).addTo(map);
 
-// BASEMAP
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '© OpenStreetMap'
-}).addTo(map);
+  // Hàm màu theo Value
+  function getColor(value) {
+    return value > 10000 ? '#800026' :
+           value > 5000  ? '#BD0026' :
+           value > 2000  ? '#E31A1C' :
+           value > 1000  ? '#FC4E2A' :
+           value > 500   ? '#FD8D3C' :
+                            '#FEB24C';
+  }
 
-
-// COLOR FUNCTION (Graduated)
-function getColor(d) {
-    return d > 8432 ? '#800026' :
-           d > 5050 ? '#BD0026' :
-           d > 3253 ? '#E31A1C' :
-           d > 1164 ? '#FC4E2A' :
-                      '#FED976';
-}
-
-
-// STYLE
-function style(feature) {
+  // Style layer
+  function style(feature) {
     return {
-        fillColor: getColor(feature.properties.Value),
-        weight: 1,
-        opacity: 1,
-        color: 'white',
-        fillOpacity: 0.7
+      fillColor: getColor(feature.properties.Value),
+      weight: 1,
+      opacity: 1,
+      color: 'white',
+      dashArray: '3',
+      fillOpacity: 0.7
     };
-}
+  }
 
+  // Thêm layer GeoJSON
+  L.geoJSON(hanoiDistricts, {
+    style: style,
+    onEachFeature: function(feature, layer) {
+      layer.bindPopup(
+        '<b>' + feature.properties.Name_2 + '</b><br>' +
+        feature.properties.label_full + '<br>' +
+        'Value: ' + feature.properties.Value
+      );
+    }
+  }).addTo(map);
 
-// LOAD GEOJSON
-fetch('data/hanoi_district.geojson')
-.then(response => response.json())
-.then(data => {
-
-    var geojson = L.geoJson(data, {
-        style: style,
-        onEachFeature: function (feature, layer) {
-
-            // POPUP
-            layer.bindPopup(
-                "<b>" + feature.properties.Name_2 + "</b><br>" +
-                "Value: " + feature.properties.Value
-            );
-
-            // LABEL
-            layer.bindTooltip(
-                feature.properties.Name_2,
-                {
-                    permanent: true,
-                    direction: "center",
-                    className: "label"
-                }
-            );
-        }
-    }).addTo(map);
-
-});
-
-
-// LEGEND
-var legend = L.control({position: 'topright'});
-
-legend.onAdd = function () {
+  // Thêm legend
+  var legend = L.control({position: 'topright'});
+  legend.onAdd = function(map) {
     var div = L.DomUtil.create('div', 'legend');
-    div.innerHTML += "<b>Enterprises</b><br>";
-    div.innerHTML += "<i style='background:#800026;width:10px;height:10px;display:inline-block'></i> 8433 - 11189<br>";
-    div.innerHTML += "<i style='background:#BD0026;width:10px;height:10px;display:inline-block'></i> 5050 - 8432<br>";
-    div.innerHTML += "<i style='background:#E31A1C;width:10px;height:10px;display:inline-block'></i> 3253 - 5049<br>";
-    div.innerHTML += "<i style='background:#FC4E2A;width:10px;height:10px;display:inline-block'></i> 1164 - 3252<br>";
-    div.innerHTML += "<i style='background:#FED976;width:10px;height:10px;display:inline-block'></i> 584 - 1163<br>";
+    div.innerHTML += '<b>Number of enterprises</b><br>';
+    var grades = [0, 500, 1000, 2000, 5000, 10000];
+    var colors = ['#FEB24C','#FD8D3C','#FC4E2A','#E31A1C','#BD0026','#800026'];
+    for (var i = 0; i < grades.length; i++) {
+      div.innerHTML +=
+        '<i class="legend-color" style="background:' + colors[i] + '"></i> ' +
+        grades[i] + (grades[i + 1] ? '&ndash;' + grades[i + 1] + '<br>' : '+');
+    }
     return div;
-};
-
-legend.addTo(map);
-
+  };
+  legend.addTo(map);
 </script>
 
 </body>
